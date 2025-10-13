@@ -1,0 +1,367 @@
+<template>
+  <lightning-card title="AI Relationship Intelligence" icon-name="custom:custom63">
+    <template if:true={loaded}>
+      <!-- HERO -->
+      <div class="hero">
+        <div class="hero__left">
+          <div class="hero__acct slds-truncate">{accountName}</div>
+          <div class="hero__sub slds-truncate">
+            <span class="ai-chip">Powered by GenAI</span>
+            · Relationship Health: <strong>{sentimentLabel}</strong> ({sentimentScore}) · Trend: {sentimentTrend}
+          </div>
+
+          <!-- KPI strip with sparklines + definitions -->
+          <div class="kpi-strip">
+            <div class="kpi">
+              <div class="kpi__label">
+                Fill Rate
+                <lightning-helptext content={glossary.fillRate}></lightning-helptext>
+              </div>
+              <div class="kpi__value">{kpis.fillRate}</div>
+              <div class="kpi__spark" lwc:dom="manual" data-key="fill"></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi__label">
+                Promo ROI
+                <lightning-helptext content={glossary.promoRoi}></lightning-helptext>
+              </div>
+              <div class="kpi__value">{kpis.promoRoi}</div>
+              <div class="kpi__spark" lwc:dom="manual" data-key="roi"></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi__label">
+                OSA
+                <lightning-helptext content={glossary.osa}></lightning-helptext>
+              </div>
+              <div class="kpi__value">{kpis.osa}</div>
+              <div class="kpi__spark" lwc:dom="manual" data-key="osa"></div>
+            </div>
+            <div class="kpi">
+              <div class="kpi__label">
+                Rev YoY
+                <lightning-helptext content={glossary.revenueYoY}></lightning-helptext>
+              </div>
+              <div class="kpi__value">{kpis.revenueYoY}</div>
+              <div class="kpi__spark" lwc:dom="manual" data-key="rev"></div>
+            </div>
+          </div>
+          <div class="provenance">{provenance}</div>
+        </div>
+          <div class="hero__right">
+          <div class="health" role="img" aria-label="Relationship health {healthPercent} percent">
+            <svg class="health-ring" viewBox="0 0 120 120">
+              <circle class="bg" cx="60" cy="60" r="52"></circle>
+              <circle class="fg" cx="60" cy="60" r="52" style={ringStyle}></circle>
+            </svg>
+            <div class="health-score">{healthPercent}<span>%</span></div>
+          </div>
+        </div>
+        </div>
+
+      <!-- STICKY ACTION BAR + FILTERS -->
+      <div class="toolbar">
+        <div class="toolbar__left">
+          <lightning-button-group>
+            <lightning-button variant="brand" label="Schedule Visit" onclick={openVisitModal}></lightning-button>
+            <lightning-button label="Generate Outreach" onclick={openOutreachModal}></lightning-button>
+            <lightning-button label="Propose Promotion" onclick={openPromoModal}></lightning-button>
+            <lightning-button label="Log Exec Update" onclick={openExecModal}></lightning-button>
+            <lightning-button label="Optimize Field Route (AI)" onclick={openVisitOptimize}></lightning-button>
+          </lightning-button-group>
+        </div>
+        <div class="toolbar__right">
+          <lightning-combobox class="slds-m-right_x-small"
+                              value={filter.region} options={regionOptions}
+                              label="Region" variant="label-hidden"
+                              onchange={onRegionChange}></lightning-combobox>
+
+          <lightning-radio-group class="slds-m-right_x-small"
+                                 name="range"
+                                 type="button"
+                                 options={rangeOptions}
+                                 value={filter.range}
+                                 variant="label-hidden"
+                                 onchange={onRangeChange}>
+          </lightning-radio-group>
+
+          <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh" title="Refresh" onclick={refresh}></lightning-button-icon>
+        </div>
+      </div>
+
+      <!-- CONTENT GRID -->
+      <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+        <div class="slds-grid slds-wrap slds-gutters">
+
+          <!-- Key Updates -->
+          <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+            <section class="panel">
+              <header class="panel__header">
+                <lightning-icon icon-name="utility:news" size="x-small"></lightning-icon><h3>Key Updates</h3>
+                <span class="ai-mini">AI fused · CRM + Web</span>
+              </header>
+              <ul class="bullets">
+                <template for:each={keyUpdates} for:item="item">
+                  <li key={item}>{item}</li>
+                </template>
+                <template if:true={noKeyUpdates}><li class="muted">No recent updates.</li></template>
+              </ul>
+            </section>
+          </div>
+
+          <!-- Next Best Actions -->
+          <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+            <section class="panel">
+              <header class="panel__header">
+                <lightning-icon icon-name="utility:light_bulb" size="x-small"></lightning-icon><h3>Next Best Actions</h3>
+                <span class="ai-mini">AI-powered</span>
+              </header>
+              <template if:true={nextBestActions.length}>
+                <ul class="list-cards">
+                  <template for:each={nextBestActions} for:item="nba">
+                    <li key={nba.title} class="card-line">
+                      <div class="card-main">
+                        <div class="card-title" title={nba.title}>{nba.title}</div>
+                        <div class="card-sub" title={nba.reason}>{nba.reason}</div>
+                        <div class="why">Why: {nba.rationale}</div>
+                      </div>
+                      <div class="card-rail">
+                        <span class={nba.impactClass}>{nba.impact}</span>
+                        <div class="due">Due: {nba.due}</div>
+                        <div class="muted">Confidence {nba.confidence}%</div>
+                      </div>
+                    </li>
+                  </template>
+                </ul>
+              </template>
+              <template if:false={nextBestActions.length}><div class="muted">No actions at the moment.</div></template>
+            </section>
+          </div>
+
+          <!-- Promotions -->
+          <div class="slds-col slds-size_1-of-1">
+            <section class="panel">
+              <header class="panel__header"><lightning-icon icon-name="utility:advertising" size="x-small"></lightning-icon><h3>Promotions</h3></header>
+              <lightning-datatable key-field="id" data={promotions} columns={promotionColumns}
+                                   onrowaction={handlePromoRowAction}
+                                   hide-checkbox-column wrap-text-max-lines="3"></lightning-datatable>
+            </section>
+          </div>
+
+          <!-- Field Visits -->
+          <div class="slds-col slds-size_1-of-1">
+            <section class="panel">
+              <header class="panel__header">
+                <lightning-icon icon-name="utility:visit" size="x-small"></lightning-icon><h3>Field Visits</h3>
+                <span class="ai-mini">AI can optimize route</span>
+              </header>
+              <lightning-datatable key-field="key" data={visits} columns={visitColumns}
+                                   onrowaction={handleVisitRowAction}
+                                   hide-checkbox-column wrap-text-max-lines="3"></lightning-datatable>
+            </section>
+          </div>
+
+          <!-- Alerts -->
+          <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+            <section class="panel">
+              <header class="panel__header"><lightning-icon icon-name="utility:inventory" size="x-small"></lightning-icon><h3>Assortment & Availability Alerts</h3>
+                <span class="ai-mini">AI anomaly detection</span>
+              </header>
+              <ul class="list-cards">
+                <template for:each={assortmentAlerts} for:item="a">
+                  <li key={a.sku} class="card-line">
+                    <div class="card-main">
+                      <div class="card-title">{a.sku}</div>
+                      <div class="card-sub">{a.issue}</div>
+                    </div>
+                    <div class="card-rail">
+                      <span class="chip">{a.region}</span>
+                      <div class="muted">OSA {a.osa} · 7d {a.last7d}</div>
+                    </div>
+                  </li>
+                </template>
+                <template if:true={noAssortmentAlerts}><li class="muted">No alerts.</li></template>
+              </ul>
+            </section>
+          </div>
+
+          <!-- Risks -->
+          <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+            <section class="panel">
+              <header class="panel__header"><lightning-icon icon-name="utility:warning" size="x-small"></lightning-icon><h3>Risks & Watchouts</h3>
+                <span class="ai-mini">AI early warning</span>
+              </header>
+              <ul class="list-cards">
+                <template for:each={risks} for:item="r">
+                  <li key={r.title} class="card-line">
+                    <div class="card-main">
+                      <div class="card-title">{r.title}</div>
+                      <div class="card-sub slds-truncate">{r.detail}</div>
+                      <div class="why">Why: {r.rationale}</div>
+                    </div>
+                    <div class="card-rail">
+                      <span class={r.severityClass}>{r.severity}</span>
+                      <div class="muted">Probability {r.probability}%</div>
+                    </div>
+                  </li>
+                </template>
+                <template if:true={noRisks}><li class="muted">No risks captured.</li></template>
+              </ul>
+            </section>
+          </div>
+
+          <!-- Stakeholders -->
+          <div class="slds-col slds-size_1-of-1">
+            <section class="panel">
+              <header class="panel__header"><lightning-icon icon-name="utility:users" size="x-small"></lightning-icon><h3>Stakeholders (AI-recommended)</h3></header>
+              <div class="stakeholder-grid">
+                <template for:each={stakeholders} for:item="p">
+                  <article key={p.name} class="person">
+                    <div class="person__name">{p.name}</div>
+                    <div class="person__role">{p.role} · Influence: {p.influence}</div>
+                    <div class="person__pref">Prefers: {p.preferences}</div>
+                    <div class="why">Why: {p.aiReason}</div>
+                    <div class="muted">Match score {p.aiScore}% · {p.relationshipType}</div>
+                  </article>
+                </template>
+                <template if:true={noStakeholders}><div class="muted slds-p-around_small">No stakeholders captured yet.</div></template>
+              </div>
+            </section>
+          </div>
+
+          <!-- News -->
+          <div class="slds-col slds-size_1-of-1">
+            <section class="panel">
+              <header class="panel__header"><lightning-icon icon-name="utility:world" size="x-small"></lightning-icon><h3>Market & News Signals</h3>
+                <span class="ai-mini">AI relevance</span>
+              </header>
+              <ul class="list-cards">
+                <template for:each={marketNews} for:item="n">
+                  <li key={n.headline} class="card-line">
+                    <div class="card-main">
+                      <div class="card-title">{n.headline}</div>
+                      <div class="card-sub">{n.source} · {n.date}</div>
+                      <div class="why">AI summary: {n.aiSummary}</div>
+                    </div>
+                    <div class="card-rail">
+                      <span class="chip">Relevance {n.relevance}%</span>
+                      <template if:true={n.link}><a class="link" href={n.link} target="_blank" rel="noopener noreferrer">Open</a></template>
+                    </div>
+                  </li>
+                </template>
+                <template if:true={noNews}><li class="muted">No external signals available.</li></template>
+              </ul>
+            </section>
+          </div>
+
+        </div>
+      </div>
+    </template>
+
+    <template if:false={loaded}>
+      <div class="slds-p-around_medium muted">Loading insights…</div>
+    </template>
+
+    <template if:true={error}>
+      <div class="slds-p-around_medium slds-text-color_error">Couldn’t load AI insights. {error}</div>
+    </template>
+  </lightning-card>
+
+  <!-- Modals -->
+  <!-- Visit -->
+  <template if:true={visitModalOpen}>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+      <div class="slds-modal__container">
+        <header class="slds-modal__header"><h2 class="slds-text-heading_medium">Schedule Store Visit</h2></header>
+        <div class="slds-modal__content slds-p-around_medium">
+          <lightning-combobox name="store" label="Store" value={visitForm.store} options={visitStoreOptions} onchange={handleVisitChange}></lightning-combobox>
+          <lightning-input type="date" label="Date" name="date" value={visitForm.date} onchange={handleVisitChange}></lightning-input>
+          <lightning-input type="time" label="Time" name="time" value={visitForm.time} onchange={handleVisitChange}></lightning-input>
+          <lightning-textarea label="Purpose" name="purpose" value={visitForm.purpose} onchange={handleVisitChange}></lightning-textarea>
+        </div>
+        <footer class="slds-modal__footer">
+          <lightning-button variant="neutral" label="Cancel" onclick={closeVisitModal}></lightning-button>
+          <lightning-button variant="brand" label="Create Event" onclick={createVisitEvent}></lightning-button>
+        </footer>
+      </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+  </template>
+
+  <!-- AI Visit Optimization -->
+  <template if:true={visitOptimizeOpen}>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+      <div class="slds-modal__container">
+        <header class="slds-modal__header"><h2 class="slds-text-heading_medium">AI Field Route Optimization</h2></header>
+        <div class="slds-modal__content slds-p-around_medium">
+          <p class="muted slds-m-bottom_small">{aiVisitPlan.comment}</p>
+          <ol class="bullets">
+            <template for:each={aiVisitPlan.route} for:item="r">
+              <li key={r.store}>
+                <strong>{r.order}. {r.store}</strong> — {r.city} · Arrive {r.arrive} ({r.durationMins}m)
+                <div class="why">Reason: {r.reason}</div>
+                <div class="muted">Priority {r.priority} · Travel {r.travelMins}m</div>
+              </li>
+            </template>
+          </ol>
+        </div>
+        <footer class="slds-modal__footer">
+          <lightning-button variant="neutral" label="Close" onclick={closeVisitOptimize}></lightning-button>
+          <lightning-button variant="brand" label="Create Events from Plan" onclick={createEventsFromPlan}></lightning-button>
+        </footer>
+      </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+  </template>
+
+  <!-- Outreach -->
+  <template if:true={outreachModalOpen}>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+      <div class="slds-modal__container">
+        <header class="slds-modal__header"><h2 class="slds-text-heading_medium">AI-Drafted Outreach</h2></header>
+        <div class="slds-modal__content slds-p-around_medium">
+          <lightning-textarea label="Email Body" value={outreachText} name="outreach" class="mono" rows="10"></lightning-textarea>
+        </div>
+        <footer class="slds-modal__footer">
+          <lightning-button label="Copy" onclick={copyOutreach}></lightning-button>
+          <lightning-button variant="brand" label="Close" onclick={closeOutreachModal}></lightning-button>
+        </footer>
+      </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+  </template>
+
+  <!-- Propose Promotion -->
+  <template if:true={promoModalOpen}>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+      <div class="slds-modal__container">
+        <header class="slds-modal__header"><h2 class="slds-text-heading_medium">Propose Promotion</h2></header>
+        <div class="slds-modal__content slds-p-around_medium">
+          <lightning-combobox name="promo" label="Select Suggestion" value={promoForm.title} options={promoOptions} onchange={handlePromoChange}></lightning-combobox>
+          <lightning-textarea name="notes" label="Notes to KIWI" value={promoForm.notes} onchange={handlePromoChange}></lightning-textarea>
+        </div>
+        <footer class="slds-modal__footer">
+          <lightning-button variant="neutral" label="Cancel" onclick={closePromoModal}></lightning-button>
+          <lightning-button variant="brand" label="Create Task" onclick={createPromoTask}></lightning-button>
+        </footer>
+      </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+  </template>
+
+  <!-- Exec Update -->
+  <template if:true={execModalOpen}>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+      <div class="slds-modal__container">
+        <header class="slds-modal__header"><h2 class="slds-text-heading_medium">Log Executive Update</h2></header>
+        <div class="slds-modal__content slds-p-around_medium">
+          <lightning-textarea name="exec" label="Update" value={execNote} onchange={handleExecChange}></lightning-textarea>
+        </div>
+        <footer class="slds-modal__footer">
+          <lightning-button variant="neutral" label="Cancel" onclick={closeExecModal}></lightning-button>
+          <lightning-button variant="brand" label="Create Task" onclick={createExecTask}></lightning-button>
+        </footer>
+      </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+  </template>
+</template>

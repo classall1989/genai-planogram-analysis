@@ -1,0 +1,118 @@
+/* HERO */
+.hero {
+  display:flex; justify-content:space-between; align-items:center;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(135deg, #f4f6f9 0%, #eef3ff 60%, #e7f5ff 100%);
+  border-bottom: 1px solid var(--lwc-colorBorder,#e5e5e5);
+}
+.hero__left { min-width:0; }
+.hero__acct { font-weight:600; font-size:1rem; }
+.hero__sub { font-size:.85rem; color: var(--lwc-colorTextWeak,#707078); margin-top:.15rem; }
+.ai-chip { display:inline-block; background:#eef7ff; border:1px solid #cfe6ff; color:#1b5fae; padding:.05rem .4rem; border-radius:999px; font-size:.7rem; }
+.provenance { margin-top:.35rem; color:#6f757d; font-size:.8rem; }
+
+/* NEW: Custom Health Ring */
+.hero__right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 200px;
+  height: 200px;
+}
+
+.health {
+  position: relative;
+  width: 160px;
+  height: 160px;
+}
+
+.health-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg); /* start at 12 o’clock */
+}
+
+.health-ring .bg {
+  fill: none;
+  stroke: #e3e7ea;
+  stroke-width: 12;
+}
+
+.health-ring .fg {
+  fill: none;
+  stroke: var(--lwc-colorBrand, #1b96ff);
+  stroke-width: 12;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 300ms ease;
+}
+
+.health-score {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-weight: 800;
+  font-size: 2.25rem;
+  line-height: 1;
+  letter-spacing: .2px;
+  text-align: center;
+  color: #1f2a36;
+  text-shadow: 0 1px 2px rgba(0,0,0,.06);
+}
+.health-score span {
+  font-weight: 600;
+  font-size: 1rem;
+  margin-left: 2px;
+}
+
+/* KPI strip */
+.kpi-strip { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:.75rem; margin-top:.65rem; }
+.kpi { background: #fff; border:1px solid #e7e7ea; border-radius:.6rem; padding:.5rem .6rem; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+.kpi__label { font-size:.7rem; color:#6b6f76; display:flex; align-items:center; gap:.25rem; }
+.kpi__value { font-weight:600; font-size:.95rem; margin-top:.1rem; }
+.kpi__spark { margin-top:.2rem; color:#5b9cf6; }
+
+/* STICKY TOOLBAR */
+.toolbar { position:sticky; top:0; z-index:1; background:#fff; display:flex; justify-content:space-between; align-items:center;
+  padding:.5rem 1rem; border-bottom:1px solid #eee; }
+
+/* PANELS */
+.panel { background:#fff; border:1px solid #e5e5e5; border-radius:.7rem; padding:.75rem; margin-top:1rem; }
+.panel__header { display:flex; align-items:center; gap:.4rem; margin-bottom:.5rem; }
+.panel__header h3 { margin-right:.25rem; }
+.ai-mini { margin-left:auto; background:#f3f6ff; border:1px solid #e0e7ff; color:#4858a9; padding:.05rem .4rem; border-radius:999px; font-size:.7rem; }
+.bullets { padding-left:1rem; }
+.bullets li { margin:.25rem 0; color:#59616a; }
+.muted { color:#8c8f95; }
+.why { color:#49505a; font-size:.8rem; margin-top:.2rem; }
+
+/* LIST CARDS */
+.list-cards { list-style:none; padding:0; margin:0; }
+.card-line { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; padding:.6rem .2rem; border-top:1px solid #f2f2f3; }
+.card-line:first-child { border-top:none; }
+.card-main { flex:1 1 auto; min-width:0; }
+.card-title { font-weight:600; }
+.card-sub { color:#6f757d; font-size:.85rem; margin-top:.1rem; }
+.card-rail { flex:0 0 200px; text-align:right; }
+.due { white-space:nowrap; font-size:.75rem; color:#6f757d; margin-top:.2rem; }
+.link { text-decoration:none; }
+
+/* Chips */
+.chip { display:inline-block; padding:.15rem .5rem; border-radius:999px; border:1px solid #e0e0e3; font-size:.75rem; white-space:nowrap; }
+.chip--high { background:#eaf5ef; border-color:#bfe3cb; color:#1f7a4d; }
+.chip--med { background:#fff8e6; border-color:#fde3a7; color:#836200; }
+.chip--risk-high { background:#fff0f0; border-color:#f6c3c3; color:#ab1f2b; }
+.chip--risk-med { background:#fff7ea; border-color:#fad4a0; color:#8a5a00; }
+
+/* People */
+.stakeholder-grid { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:.75rem; }
+.person { border:1px solid #eee; border-radius:.6rem; padding:.6rem; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.03); }
+.person__name { font-weight:600; }
+.person__role { color:#6f757d; margin-top:.15rem; font-size:.85rem; }
+.person__pref { color:#6f757d; margin-top:.25rem; font-size:.85rem; }
+
+.mono textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* Legacy ring (not used with custom SVG, but kept in case) */
+.ring { --slds-c-progress-ring-color-foreground: var(--lwc-colorBrand,#1b96ff); }

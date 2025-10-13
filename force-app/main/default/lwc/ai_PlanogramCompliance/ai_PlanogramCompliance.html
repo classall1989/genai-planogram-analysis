@@ -1,0 +1,305 @@
+<template>
+    <lightning-card icon-name="custom:custom63">
+        
+        <!-- Custom Card Header with Description -->
+        <div slot="title">
+            <div class="card-header">
+                <h2 class="card-title">Planogram Compliance Analysis</h2>
+                <p class="card-description">AI-powered shelf display validation for field sales representatives</p>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <template if:false={analysisComplete}>
+            <div class="upload-container">
+                <div class="info-banner">
+                    <lightning-icon icon-name="utility:info" size="small" class="info-icon"></lightning-icon>
+                    <div class="info-content">
+                        <h3 class="info-title">How It Works</h3>
+                        <p class="info-text">Upload a photo of the retail shelf display and our AI will analyze it against the approved planogram, identifying compliance issues, missing products, and providing actionable recommendations.</p>
+                    </div>
+                </div>
+
+                <div class="upload-header">
+                    <lightning-icon icon-name="utility:photo" size="large" class="upload-icon"></lightning-icon>
+                    <h2 class="upload-title">Upload Shelf Image</h2>
+                    <p class="upload-subtitle">Take or upload a photo of the retail shelf display</p>
+                </div>
+
+                <div class="upload-zone">
+                    <lightning-file-upload
+                        label="Shelf Image"
+                        name="shelfImage"
+                        accept={acceptedFormats}
+                        record-id={recordId}
+                        onuploadfinished={handleUploadFinished}
+                        disabled={isAnalyzing}>
+                    </lightning-file-upload>
+                </div>
+
+                <!-- Loading State -->
+                <template if:true={isAnalyzing}>
+                    <div class="loading-container">
+                        <lightning-spinner
+                            alternative-text="Analyzing image..."
+                            size="large"
+                            variant="brand">
+                        </lightning-spinner>
+                        <p class="loading-text">Analyzing Planogram Compliance...</p>
+                        <p class="loading-subtext">This may take a few moments. Hold on.</p>
+                    </div>
+                </template>
+
+                <!-- Error State -->
+                <template if:true={error}>
+                    <div class="error-container">
+                        <lightning-icon icon-name="utility:error" size="small" variant="error"></lightning-icon>
+                        <p class="error-text">{error}</p>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <!-- Results Section -->
+        <template if:true={analysisComplete}>
+            <div class="results-container">
+                
+                <!-- Saving State Overlay -->
+                <template if:true={isSaving}>
+                    <div class="loading-container">
+                        <lightning-spinner
+                            alternative-text="Saving results..."
+                            size="large"
+                            variant="brand">
+                        </lightning-spinner>
+                        <p class="loading-text">Saving Results...</p>
+                        <p class="loading-subtext">Please wait while we save your compliance data.</p>
+                    </div>
+                </template>
+
+                <!-- Results Content - Hide when saving -->
+                <template if:false={isSaving}>
+                    <!-- Compliance Score Header -->
+                    <div class={complianceScoreClass}>
+                        <div class="score-circle">
+                            <span class="score-number">{complianceData.complianceScore}</span>
+                            <span class="score-label">%</span>
+                        </div>
+                        <div class="score-details">
+                            <div class={statusClass}>
+                                {complianceData.executiveSummary.overallStatus}
+                            </div>
+                            <p class="planogram-id">Planogram: {complianceData.planogramInfo.planogramId}</p>
+                        </div>
+                    </div>
+
+                    <!-- Executive Summary -->
+                    <div class="section-card executive-summary">
+                        <div class="section-header">
+                            <lightning-icon icon-name="utility:summary" size="small"></lightning-icon>
+                            <h3>Executive Summary</h3>
+                        </div>
+                        <p class="summary-text">{complianceData.executiveSummary.keyFindings}</p>
+                        <template if:false={isPriorityActionNone}>
+                            <div class="priority-action">
+                                <lightning-icon icon-name="utility:priority" size="x-small" variant="warning"></lightning-icon>
+                                <span>{complianceData.executiveSummary.priorityAction}</span>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Metrics Grid -->
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:layers" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-value">{facingsCompliancePercentage}%</div>
+                            <div class="metric-label">Facings Compliance</div>
+                            <div class="metric-detail">
+                                {complianceData.metrics.facingsCompliance.correct}/{complianceData.metrics.facingsCompliance.total}
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:location" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-value">{productPlacementAccuracy}%</div>
+                            <div class="metric-label">Placement Accuracy</div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:product" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-value">{skuCoveragePercentage}%</div>
+                            <div class="metric-label">SKU Coverage</div>
+                            <div class="metric-detail">
+                                {complianceData.metrics.skuCoverage.present}/{complianceData.metrics.skuCoverage.total} SKUs
+                            </div>
+                        </div>
+
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <lightning-icon icon-name="utility:chart" size="small"></lightning-icon>
+                            </div>
+                            <div class="metric-value">{shareOfShelf}%</div>
+                            <div class="metric-label">Share of Shelf</div>
+                        </div>
+                    </div>
+
+                    <!-- Corrective Actions -->
+                    <template if:true={hasCorrectiveActions}>
+                        <div class="section-card">
+                            <div class="section-header">
+                                <lightning-icon icon-name="utility:checklist" size="small"></lightning-icon>
+                                <h3>Corrective Actions</h3>
+                            </div>
+
+                            <!-- Critical Actions -->
+                            <template if:true={hasCriticalActions}>
+                                <div class="actions-group">
+                                    <h4 class="severity-critical">⚠️ Critical Priority</h4>
+                                    <template for:each={criticalActions} for:item="action">
+                                        <div key={action.priority} class="action-item action-critical">
+                                            <div class="action-priority">{action.priority}</div>
+                                            <div class="action-text">{action.action}</div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+
+                            <!-- Moderate Actions -->
+                            <template if:true={hasModerateActions}>
+                                <div class="actions-group">
+                                    <h4 class="severity-moderate">⚡ Moderate Priority</h4>
+                                    <template for:each={moderateActions} for:item="action">
+                                        <div key={action.priority} class="action-item action-moderate">
+                                            <div class="action-priority">{action.priority}</div>
+                                            <div class="action-text">{action.action}</div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+
+                            <!-- Minor Actions -->
+                            <template if:true={hasMinorActions}>
+                                <div class="actions-group">
+                                    <h4 class="severity-minor">ℹ️ Minor Optimization</h4>
+                                    <template for:each={minorActions} for:item="action">
+                                        <div key={action.priority} class="action-item action-minor">
+                                            <div class="action-priority">{action.priority}</div>
+                                            <div class="action-text">{action.action}</div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <!-- Deviations -->
+                    <template if:true={hasDeviations}>
+                        <div class="section-card deviations-card">
+                            <div class="section-header">
+                                <lightning-icon icon-name="utility:warning" size="small" variant="warning"></lightning-icon>
+                                <h3>Deviations Detected</h3>
+                            </div>
+                            <template for:each={complianceData.detailedFindings.deviations} for:item="deviation">
+                                <div key={deviation.issue} class="deviation-item">
+                                    <div class="deviation-header">
+                                        <span class={deviation.severity}>{deviation.severity}</span>
+                                        <span class="deviation-location">{deviation.location}</span>
+                                    </div>
+                                    <p class="deviation-issue">{deviation.issue}</p>
+                                    <p class="deviation-impact">Impact: {deviation.impact}</p>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <!-- Missing Elements -->
+                    <template if:true={hasMissingElements}>
+                        <div class="section-card missing-card">
+                            <div class="section-header">
+                                <lightning-icon icon-name="utility:hide" size="small" variant="error"></lightning-icon>
+                                <h3>Missing Products</h3>
+                            </div>
+                            <template for:each={complianceData.detailedFindings.missingElements} for:item="missing">
+                                <div key={missing.sku} class="missing-item">
+                                    <div class="missing-sku">{missing.sku}</div>
+                                    <div class="missing-name">{missing.productName}</div>
+                                    <div class="missing-location">Expected: {missing.expectedLocation}</div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <!-- Unauthorized Items -->
+                    <template if:true={hasUnauthorizedItems}>
+                        <div class="section-card unauthorized-card">
+                            <div class="section-header">
+                                <lightning-icon icon-name="utility:block_visitor" size="small" variant="error"></lightning-icon>
+                                <h3>Unauthorized Items</h3>
+                            </div>
+                            <template for:each={complianceData.detailedFindings.unauthorizedItems} for:item="unauthorized">
+                                <div key={unauthorized.location} class="unauthorized-item">
+                                    <div class="unauthorized-type">{unauthorized.type}</div>
+                                    <div class="unauthorized-description">{unauthorized.description}</div>
+                                    <div class="unauthorized-location">Found at: {unauthorized.location}</div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <!-- Compliant Elements -->
+                    <template if:true={hasCompliantElements}>
+                        <div class="section-card compliant-card">
+                            <div class="section-header">
+                                <lightning-icon icon-name="utility:success" size="small" variant="success"></lightning-icon>
+                                <h3>What's Working Well</h3>
+                            </div>
+                            <ul class="compliant-list">
+                                <template for:each={complianceData.detailedFindings.compliantElements} for:item="element">
+                                    <li key={element} class="compliant-item">
+                                        <lightning-icon icon-name="utility:check" size="x-small" variant="success"></lightning-icon>
+                                        <span>{element}</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
+
+                    <!-- Action Buttons -->
+                    <div class="button-container">
+                        <template if:false={isSaved}>
+                            <lightning-button
+                                variant="brand"
+                                label="Save Results"
+                                icon-name="utility:save"
+                                onclick={handleSaveResults}
+                                class="save-button">
+                            </lightning-button>
+                        </template>
+                        
+                        <template if:true={isSaved}>
+                            <div class="saved-message">
+                                <lightning-icon icon-name="utility:success" size="small" variant="success"></lightning-icon>
+                                <span>Results saved successfully!</span>
+                            </div>
+                        </template>
+
+                        <lightning-button
+                            variant="neutral"
+                            label="Analyze New Image"
+                            onclick={handleReset}
+                            class="reset-button">
+                        </lightning-button>
+                    </div>
+                </template>
+
+            </div>
+        </template>
+
+    </lightning-card>
+</template>
